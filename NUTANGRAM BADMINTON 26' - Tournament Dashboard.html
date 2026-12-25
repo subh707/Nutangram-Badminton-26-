@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NUTANGRAM BADMINTON 26' — Dashboard &amp; Live Scorecard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tv-mode {
+      font-size: 1.06rem;
+    }
+    .tv-mode header {
+      padding-top: 0.25rem;
+      padding-bottom: 0.25rem;
+    }
+    .live-dot {
+      animation: pulse-dot 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900 antialiased">
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900 text-white shadow-lg">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 shadow-md shadow-emerald-900/40">
+          <!-- Shuttlecock SVG -->
+          <svg class="h-6 w-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22a3 3 0 0 0 3-3H9a3 3 0 0 0 3 3Z"/>
+            <path d="M9 19 5 5l7 3 7-3-4 14"/>
+            <path d="M12 8v11"/>
+            <path d="m7.5 12 9 0"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold tracking-tight text-white sm:text-lg">NUTANGRAM <span class="text-emerald-400">BADMINTON 26'</span></h1>
+            <!-- View Mode Indicator Badge -->
+            <span id="mode-badge" class="inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200">
+              Viewer Mode
+            </span>
+          </div>
+          <p class="text-[11px] font-medium text-slate-400">Official Tournament Dashboard &amp; Live Scorecard</p>
+        </div>
+      </div>
+
+      <!-- Doubles / Singles Switcher Tabs -->
+      <nav class="flex items-center rounded-xl border border-slate-700 bg-slate-800/90 p-1">
+        <button id="tab-doubles" onclick="switchTab('doubles')" class="flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all sm:text-sm">
+          <span>Doubles</span>
+          <span class="hidden rounded-full bg-slate-950/40 px-2 py-0.5 text-[10px] sm:inline-block">6 Teams</span>
+        </button>
+        <button id="tab-singles" onclick="switchTab('singles')" class="flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all sm:text-sm">
+          <span>Singles</span>
+          <span class="hidden rounded-full bg-slate-950/40 px-2 py-0.5 text-[10px] sm:inline-block">12 Players</span>
+        </button>
+      </nav>
+
+      <!-- Header Right Controls -->
+      <div class="flex items-center gap-2">
+        <button id="tv-toggle-btn" onclick="toggleTVMode()" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 hover:text-white" title="Toggle TV / Fullscreen Mode">
+          <svg class="h-4 w-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+          <span class="hidden sm:inline">TV Mode</span>
+        </button>
+
+        <button id="admin-login-btn" onclick="openPinModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-emerald-400">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Admin Login</span>
+        </button>
+
+        <button id="admin-logout-btn" onclick="logoutAdmin()" class="hidden inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/20 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/30">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          <span>Lock Admin</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Admin Tools Drawer/Bar (Visible only in Admin Mode) -->
+    <div id="admin-toolbar" class="hidden border-t border-slate-700/80 bg-slate-800/95">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
+        <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          <span>Admin Tools</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openSetupModal()" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-700/80 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-600">
+            <span>Manage Names &amp; Groups</span>
+          </button>
+          <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-700/80 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-600">
+            <span>Export JSON</span>
+          </button>
+          <button onclick="triggerImportJSON()" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-700/80 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-600">
+            <span>Import JSON</span>
+          </button>
+          <input type="file" id="import-file-input" accept="application/json" class="hidden" onchange="handleImportJSON(event)" />
+          <button onclick="openPinSettingsModal()" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-700/80 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-600">
+            <span>Change PIN</span>
+          </button>
+          <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/20 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/30">
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+    <!-- Champion Banner -->
+    <div id="champion-banner" class="mb-6 hidden overflow-hidden rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-100 to-amber-50 p-5 shadow-md">
+      <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
+        <div class="flex items-center gap-4">
+          <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 text-3xl shadow-md">
+            🏆
+          </div>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-widest text-amber-700">Tournament Champion</p>
+            <h2 id="champion-name" class="text-2xl font-black text-slate-900 sm:text-3xl">-</h2>
+            <p id="champion-subtitle" class="text-xs font-semibold text-amber-800">-</p>
+          </div>
+        </div>
+        <button onclick="openMatchModal('final')" class="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-amber-400">
+          View Final Scorecard
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Now Strip (only shown if any match is marked LIVE) -->
+    <div id="live-now-strip" class="mb-6 hidden rounded-2xl border border-rose-200 bg-rose-50 p-4 shadow-sm"></div>
+
+    <!-- Summary KPI Cards -->
+    <section id="kpi-grid" class="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"></section>
+
+    <!-- Group Standings Section -->
+    <section class="mb-10">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold tracking-tight text-slate-900">Group Stage Standings</h2>
+          <p id="standings-subtitle" class="text-xs text-slate-500">Single round-robin (1 match vs each opponent) • 15 pts per match • 2 pts per win</p>
+        </div>
+        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span id="qualify-legend">Q = Top 2 qualify for Semifinals</span>
+        </div>
+      </div>
+      <div id="standings-container" class="grid grid-cols-1 gap-4 lg:grid-cols-2"></div>
+    </section>
+
+    <!-- Group Matches Section -->
+    <section class="mb-10">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold tracking-tight text-slate-900">Group Stage Matches</h2>
+          <p id="matches-subtitle" class="text-xs text-slate-500">Viewing live schedules and results.</p>
+        </div>
+        <!-- Group Filter Pills -->
+        <div id="group-filter-pills" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+      <div id="group-matches-container" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"></div>
+    </section>
+
+    <!-- Knockout Bracket Section -->
+    <section class="mb-8">
+      <div class="mb-4">
+        <h2 class="text-lg font-extrabold tracking-tight text-slate-900">Knockout Stage Bracket</h2>
+        <p id="knockout-rule-text" class="text-xs text-slate-500">Semifinals: 15 pts single game • Final: Best of 3 rounds (15 - 15 - 11 pts)</p>
+      </div>
+      <div id="knockout-container"></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs font-medium text-slate-500">
+    &copy; 2026 NUTANGRAM BADMINTON 26' • Tournament Dashboard &amp; Live Scorecard
+  </footer>
+
+  <!-- Admin PIN Login Modal -->
+  <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div class="bg-slate-900 px-6 py-4 text-white">
+        <h3 class="text-base font-extrabold">Admin Panel Login</h3>
+        <p class="text-xs text-slate-400">Enter the 4-digit Admin PIN to unlock editing.</p>
+      </div>
+      <form onsubmit="submitAdminPin(event)" class="p-6">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Admin PIN</label>
+        <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-center text-2xl font-black tracking-widest text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+        <p id="pin-error" class="mt-2 hidden text-xs font-semibold text-rose-600">Incorrect PIN. Please try again.</p>
+        <div class="mt-5 flex gap-2">
+          <button type="button" onclick="closePinModal()" class="flex-1 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="flex-1 rounded-xl bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400">Unlock Admin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change PIN Modal (Admin Only) -->
+  <div id="pin-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div class="bg-slate-900 px-6 py-4 text-white">
+        <h3 class="text-base font-extrabold">Change Admin PIN</h3>
+        <p class="text-xs text-slate-400">Saved locally in this browser.</p>
+      </div>
+      <form onsubmit="saveNewAdminPin(event)" class="p-6">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">New 4-6 Digit PIN</label>
+        <input id="new-pin-input" type="password" inputmode="numeric" minlength="4" maxlength="6" placeholder="e.g. 2027" class="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-center text-xl font-black tracking-widest text-slate-900 focus:border-emerald-500 focus:outline-none" />
+        <p id="new-pin-error" class="mt-2 hidden text-xs font-semibold text-rose-600">PIN must be 4 to 6 digits.</p>
+        <div class="mt-5 flex gap-2">
+          <button type="button" onclick="closePinSettingsModal()" class="flex-1 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="flex-1 rounded-xl bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400">Save PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Live Match Scoreboard Modal -->
+  <div id="match-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6">
+    <div class="relative w-full max-w-2xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between bg-slate-900 px-5 py-4 text-white">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="modal-match-badge" class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">Group Match</span>
+            <span id="modal-court-badge" class="rounded-full bg-slate-700 px-2.5 py-0.5 text-[10px] font-bold text-slate-200"></span>
+          </div>
+          <h3 id="modal-match-title" class="mt-1 text-base font-extrabold text-white">Match Scoreboard</h3>
+        </div>
+        <button onclick="closeMatchModal()" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-300 transition hover:bg-slate-700 hover:text-white">✕</button>
+      </div>
+      <div id="modal-match-body" class="max-h-[80vh] overflow-y-auto p-5 sm:p-6"></div>
+    </div>
+  </div>
+
+  <!-- Manage Names & Groups Modal (Admin Only) -->
+  <div id="setup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6">
+    <div class="w-full max-w-3xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between bg-slate-900 px-5 py-4 text-white">
+        <div>
+          <h3 class="text-base font-extrabold">Manage Names &amp; Group Assignments</h3>
+          <p id="setup-modal-subtitle" class="text-xs text-slate-400">Rename or reassign teams/players between groups.</p>
+        </div>
+        <button onclick="closeSetupModal()" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">✕</button>
+      </div>
+      <div id="setup-modal-body" class="max-h-[65vh] overflow-y-auto p-5"></div>
+      <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+        <button onclick="closeSetupModal()" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">Cancel</button>
+        <button onclick="saveSetupNames()" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal (Admin Only) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div class="p-6">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-900">Reset Tournament?</h3>
+        <p id="reset-modal-text" class="mt-1 text-sm text-slate-500">Choose how to reset the current tournament tab.</p>
+        <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <button onclick="closeResetModal()" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button onclick="executeReset(false)" class="rounded-xl border border-amber-300 bg-amber-100 px-4 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-200">Reset Scores Only</button>
+          <button onclick="executeReset(true)" class="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-rose-500">Full Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white opacity-0 shadow-xl transition-all duration-300"></div>
+
+  <script>
+    const STORAGE_KEY = 'smashboard_badminton_v2';
+    const PIN_KEY = 'smashboard_admin_pin_v1';
+    let currentTab = 'doubles';
+    let activeGroupFilter = 'ALL';
+    let isAdmin = false;
+    let isTVMode = false;
+    let activeModalMatchId = null;
+
+    // Build single round-robin matches (Leg 1 only: 1v2, 2v3, 1v3 = 3 matches per group of 3)
+    function buildGroupMatches(prefix, groupKey, ids, target = 15) {
+      const [a, b, c] = ids;
+      return [
+        { id: `${prefix}-${groupKey.toLowerCase()}-1`, stage: 'group', group: groupKey, p1: a, p2: b, s1: 0, s2: 0, completed: false, target, live: false, court: '', label: `Group ${groupKey} • M1` },
+        { id: `${prefix}-${groupKey.toLowerCase()}-2`, stage: 'group', group: groupKey, p1: b, p2: c, s1: 0, s2: 0, completed: false, target, live: false, court: '', label: `Group ${groupKey} • M2` },
+        { id: `${prefix}-${groupKey.toLowerCase()}-3`, stage: 'group', group: groupKey, p1: a, p2: c, s1: 0, s2: 0, completed: false, target, live: false, court: '', label: `Group ${groupKey} • M3` }
+      ];
+    }
+
+    function createDefaultState() {
+      return {
+        doubles: {
+          mode: 'doubles',
+          qualifyCount: 2,
+          groups: {
+            A: [
+              { id: 'd-a1', name: 'Team A1' },
+              { id: 'd-a2', name: 'Team A2' },
+              { id: 'd-a3', name: 'Team A3' }
+            ],
+            B: [
+              { id: 'd-b1', name: 'Team B1' },
+              { id: 'd-b2', name: 'Team B2' },
+              { id: 'd-b3', name: 'Team B3' }
+            ]
+          },
+          matches: [
+            ...buildGroupMatches('d-g', 'A', ['d-a1', 'd-a2', 'd-a3'], 15),
+            ...buildGroupMatches('d-g', 'B', ['d-b1', 'd-b2', 'd-b3'], 15)
+          ],
+          knockout: {
+            sf1: { id: 'sf1', stage: 'semi', label: 'Semifinal 1 (A1 vs B2)', p1: null, p2: null, s1: 0, s2: 0, completed: false, target: 15, live: false, court: '', manualOverride: false },
+            sf2: { id: 'sf2', stage: 'semi', label: 'Semifinal 2 (B1 vs A2)', p1: null, p2: null, s1: 0, s2: 0, completed: false, target: 15, live: false, court: '', manualOverride: false },
+            final: {
+              id: 'final',
+              stage: 'final',
+              label: 'Grand Final (Best of 3: 15-15-11)',
+              p1: null,
+              p2: null,
+              live: false,
+              court: 'Center Court',
+              rounds: [
+                { s1: 0, s2: 0, target: 15, completed: false },
+                { s1: 0, s2: 0, target: 15, completed: false },
+                { s1: 0, s2: 0, target: 11, completed: false }
+              ],
+              completed: false,
+              winner: null
+            }
+          }
+        },
+        singles: {
+          mode: 'singles',
+          qualifyCount: 1,
+          groups: {
+            A: [
+              { id: 's-a1', name: 'Player A1' },
+              { id: 's-a2', name: 'Player A2' },
+              { id: 's-a3', name: 'Player A3' }
+            ],
+            B: [
+              { id: 's-b1', name: 'Player B1' },
+              { id: 's-b2', name: 'Player B2' },
+              { id: 's-b3', name: 'Player B3' }
+            ],
+            C: [
+              { id: 's-c1', name: 'Player C1' },
+              { id: 's-c2', name: 'Player C2' },
+              { id: 's-c3', name: 'Player C3' }
+            ],
+            D: [
+              { id: 's-d1', name: 'Player D1' },
+              { id: 's-d2', name: 'Player D2' },
+              { id: 's-d3', name: 'Player D3' }
+            ]
+          },
+          matches: [
+            ...buildGroupMatches('s-g', 'A', ['s-a1', 's-a2', 's-a3'], 11),
+            ...buildGroupMatches('s-g', 'B', ['s-b1', 's-b2', 's-b3'], 11),
+            ...buildGroupMatches('s-g', 'C', ['s-c1', 's-c2', 's-c3'], 11),
+            ...buildGroupMatches('s-g', 'D', ['s-d1', 's-d2', 's-d3'], 11)
+          ],
+          knockout: {
+            sf1: { id: 'sf1', stage: 'semi', label: 'Semifinal 1 (A1 vs C1)', p1: null, p2: null, s1: 0, s2: 0, completed: false, target: 11, live: false, court: '', manualOverride: false },
+            sf2: { id: 'sf2', stage: 'semi', label: 'Semifinal 2 (B1 vs D1)', p1: null, p2: null, s1: 0, s2: 0, completed: false, target: 11, live: false, court: '', manualOverride: false },
+            final: {
+              id: 'final',
+              stage: 'final',
+              label: 'Grand Final (Best of 3: 15-15-11)',
+              p1: null,
+              p2: null,
+              live: false,
+              court: 'Center Court',
+              rounds: [
+                { s1: 0, s2: 0, target: 15, completed: false },
+                { s1: 0, s2: 0, target: 15, completed: false },
+                { s1: 0, s2: 0, target: 11, completed: false }
+              ],
+              completed: false,
+              winner: null
+            }
+          }
+        }
+      };
+    }
+
+    let state = loadState();
+
+    function getAdminPin() {
+      return localStorage.getItem(PIN_KEY) || '2027';
+    }
+
+    function migrateScoringRules(parsed) {
+      if (!parsed) return createDefaultState();
+
+      // Doubles: Group & Semis = 15 pts, Final = [15, 15, 11]
+      if (parsed.doubles) {
+        const dIds = {
+          A: (parsed.doubles.groups?.A || []).map(x => x.id),
+          B: (parsed.doubles.groups?.B || []).map(x => x.id)
+        };
+        if (Array.isArray(parsed.doubles.matches)) {
+          parsed.doubles.matches = parsed.doubles.matches
+            .filter(m => !/Leg 2/i.test(m.label || '') && !/-[456]$/.test(m.id || ''))
+            .map(m => ({
+              ...m,
+              target: 15,
+              label: (m.label || '').replace(/\s*•\s*Leg 1\s*\((M\d+)\)/i, ' • $1')
+            }));
+        }
+        const hasValidDoublesMatches = Array.isArray(parsed.doubles.matches) &&
+          parsed.doubles.matches.length === 6 &&
+          parsed.doubles.matches.every(m => m.id && m.id.startsWith('d-g-'));
+
+        if (!hasValidDoublesMatches && dIds.A.length === 3 && dIds.B.length === 3) {
+          parsed.doubles.matches = [
+            ...buildGroupMatches('d-g', 'A', dIds.A, 15),
+            ...buildGroupMatches('d-g', 'B', dIds.B, 15)
+          ];
+        }
+
+        if (parsed.doubles.knockout) {
+          if (parsed.doubles.knockout.sf1) {
+            parsed.doubles.knockout.sf1.target = 15;
+            parsed.doubles.knockout.sf1.label = 'Semifinal 1 (A1 vs B2)';
+          }
+          if (parsed.doubles.knockout.sf2) {
+            parsed.doubles.knockout.sf2.target = 15;
+            parsed.doubles.knockout.sf2.label = 'Semifinal 2 (B1 vs A2)';
+          }
+          if (parsed.doubles.knockout.final && Array.isArray(parsed.doubles.knockout.final.rounds)) {
+            [15, 15, 11].forEach((pts, i) => {
+              if (parsed.doubles.knockout.final.rounds[i]) {
+                parsed.doubles.knockout.final.rounds[i].target = pts;
+              }
+            });
+          }
+        }
+      }
+
+      // Singles: Group & Semis = 11 pts, Final = [15, 15, 11]
+      if (parsed.singles) {
+        if (Array.isArray(parsed.singles.matches)) {
+          parsed.singles.matches = parsed.singles.matches
+            .filter(m => !/Leg 2/i.test(m.label || '') && !/-[456]$/.test(m.id || ''))
+            .map(m => ({
+              ...m,
+              target: 11,
+              label: (m.label || '').replace(/\s*•\s*Leg 1\s*\((M\d+)\)/i, ' • $1')
+            }));
+        }
+        if (parsed.singles.knockout) {
+          if (parsed.singles.knockout.sf1) parsed.singles.knockout.sf1.target = 11;
+          if (parsed.singles.knockout.sf2) parsed.singles.knockout.sf2.target = 11;
+          if (parsed.singles.knockout.final && Array.isArray(parsed.singles.knockout.final.rounds)) {
+            [15, 15, 11].forEach((pts, i) => {
+              if (parsed.singles.knockout.final.rounds[i]) {
+                parsed.singles.knockout.final.rounds[i].target = pts;
+              }
+            });
+          }
+        }
+      }
+
+      return parsed;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return migrateScoringRules(parsed);
+        }
+      } catch (e) {
+        console.warn('Load failed:', e);
+      }
+      return createDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Save failed:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function getTournament() {
+      return state[currentTab];
+    }
+
+    function getAllParticipants(t) {
+      const map = {};
+      Object.values(t.groups).forEach(arr => arr.forEach(p => { map[p.id] = p; }));
+      return map;
+    }
+
+    function getName(t, id) {
+      if (!id) return 'TBD';
+      const map = getAllParticipants(t);
+      return map[id] ? map[id].name : 'TBD';
+    }
+
+    // Admin Auth Functions
+    function openPinModal() {
+      document.getElementById('admin-pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      const modal = document.getElementById('pin-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+    }
+
+    function closePinModal() {
+      const modal = document.getElementById('pin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitAdminPin(e) {
+      e.preventDefault();
+      const val = document.getElementById('admin-pin-input').value.trim();
+      if (val === getAdminPin()) {
+        isAdmin = true;
+        closePinModal();
+        render();
+        showToast('Admin Mode Unlocked');
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      closeMatchModal();
+      render();
+      showToast('Returned to Read-Only Viewer Mode');
+    }
+
+    function openPinSettingsModal() {
+      if (!isAdmin) return;
+      document.getElementById('new-pin-input').value = '';
+      document.getElementById('new-pin-error').classList.add('hidden');
+      const modal = document.getElementById('pin-settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePinSettingsModal() {
+      const modal = document.getElementById('pin-settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveNewAdminPin(e) {
+      e.preventDefault();
+      const val = document.getElementById('new-pin-input').value.trim();
+      if (!/^\d{4,6}$/.test(val)) {
+        document.getElementById('new-pin-error').classList.remove('hidden');
+        return;
+      }
+      localStorage.setItem(PIN_KEY, val);
+      closePinSettingsModal();
+      showToast('Admin PIN updated!');
+    }
+
+    function toggleTVMode() {
+      isTVMode = !isTVMode;
+      document.body.classList.toggle('tv-mode', isTVMode);
+      const btn = document.getElementById('tv-toggle-btn');
+      if (isTVMode) {
+        btn.classList.add('border-sky-400', 'bg-sky-500/20', 'text-sky-200');
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+        showToast('TV / Fullscreen Mode Enabled');
+      } else {
+        btn.classList.remove('border-sky-400', 'bg-sky-500/20', 'text-sky-200');
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+    }
+
+    // Export / Import JSON Backup
+    function exportJSON() {
+      if (!isAdmin) return;
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nutangram-badminton-26-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded');
+    }
+
+    function triggerImportJSON() {
+      if (!isAdmin) return;
+      document.getElementById('import-file-input').click();
+    }
+
+    function handleImportJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && parsed.doubles && parsed.singles) {
+            state = migrateScoringRules(parsed);
+            saveState();
+            render();
+            showToast('Tournament backup restored!');
+          } else {
+            showToast('Invalid backup file format.');
+          }
+        } catch {
+          showToast('Could not read JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    // Standings calculation
+    function computeGroupStandings(t, groupKey) {
+      const members = t.groups[groupKey];
+      const stats = {};
+      members.forEach(m => {
+        stats[m.id] = { id: m.id, name: m.name, p: 0, w: 0, l: 0, pf: 0, pa: 0, pd: 0, pts: 0 };
+      });
+
+      t.matches.filter(m => m.group === groupKey && m.completed).forEach(m => {
+        const s1 = Number(m.s1) || 0;
+        const s2 = Number(m.s2) || 0;
+        if (!stats[m.p1] || !stats[m.p2]) return;
+        stats[m.p1].p += 1;
+        stats[m.p2].p += 1;
+        stats[m.p1].pf += s1;
+        stats[m.p1].pa += s2;
+        stats[m.p2].pf += s2;
+        stats[m.p2].pa += s1;
+        if (s1 > s2) {
+          stats[m.p1].w += 1;
+          stats[m.p1].pts += 2;
+          stats[m.p2].l += 1;
+        } else if (s2 > s1) {
+          stats[m.p2].w += 1;
+          stats[m.p2].pts += 2;
+          stats[m.p1].l += 1;
+        }
+      });
+
+      return Object.values(stats)
+        .map(x => ({ ...x, pd: x.pf - x.pa }))
+        .sort((a, b) => {
+          if (b.pts !== a.pts) return b.pts - a.pts;
+          if (b.pd !== a.pd) return b.pd - a.pd;
+          if (b.pf !== a.pf) return b.pf - a.pf;
+          return a.name.localeCompare(b.name);
+        });
+    }
+
+    // Auto-progression to Semifinals & Final
+    function syncKnockoutProgression(t) {
+      const standingsByGroup = {};
+      Object.keys(t.groups).forEach(g => {
+        standingsByGroup[g] = computeGroupStandings(t, g);
+      });
+
+      if (t.mode === 'doubles') {
+        const aDone = t.matches.filter(m => m.group === 'A' && m.completed).length === 3;
+        const bDone = t.matches.filter(m => m.group === 'B' && m.completed).length === 3;
+        if (!t.knockout.sf1.manualOverride) {
+          t.knockout.sf1.p1 = aDone ? standingsByGroup.A[0]?.id : null;
+          t.knockout.sf1.p2 = bDone ? standingsByGroup.B[1]?.id : null;
+        }
+        if (!t.knockout.sf2.manualOverride) {
+          t.knockout.sf2.p1 = bDone ? standingsByGroup.B[0]?.id : null;
+          t.knockout.sf2.p2 = aDone ? standingsByGroup.A[1]?.id : null;
+        }
+      } else {
+        const aDone = t.matches.filter(m => m.group === 'A' && m.completed).length === 3;
+        const bDone = t.matches.filter(m => m.group === 'B' && m.completed).length === 3;
+        const cDone = t.matches.filter(m => m.group === 'C' && m.completed).length === 3;
+        const dDone = t.matches.filter(m => m.group === 'D' && m.completed).length === 3;
+        // Singles Semifinals: A1 vs C1, B1 vs D1
+        if (!t.knockout.sf1.manualOverride) {
+          t.knockout.sf1.p1 = aDone ? standingsByGroup.A[0]?.id : null;
+          t.knockout.sf1.p2 = cDone ? standingsByGroup.C[0]?.id : null;
+        }
+        if (!t.knockout.sf2.manualOverride) {
+          t.knockout.sf2.p1 = bDone ? standingsByGroup.B[0]?.id : null;
+          t.knockout.sf2.p2 = dDone ? standingsByGroup.D[0]?.id : null;
+        }
+      }
+
+      const sf1 = t.knockout.sf1;
+      const sf2 = t.knockout.sf2;
+      t.knockout.final.p1 = sf1.completed && sf1.p1 && sf1.p2 ? (sf1.s1 > sf1.s2 ? sf1.p1 : sf1.p2) : null;
+      t.knockout.final.p2 = sf2.completed && sf2.p1 && sf2.p2 ? (sf2.s1 > sf2.s2 ? sf2.p1 : sf2.p2) : null;
+
+      let w1 = 0, w2 = 0;
+      t.knockout.final.rounds.forEach(r => {
+        if (r.completed) {
+          if (r.s1 > r.s2) w1++;
+          else if (r.s2 > r.s1) w2++;
+        }
+      });
+      if (w1 >= 2 && t.knockout.final.p1) {
+        t.knockout.final.completed = true;
+        t.knockout.final.winner = t.knockout.final.p1;
+      } else if (w2 >= 2 && t.knockout.final.p2) {
+        t.knockout.final.completed = true;
+        t.knockout.final.winner = t.knockout.final.p2;
+      } else {
+        t.knockout.final.completed = false;
+        t.knockout.final.winner = null;
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      activeGroupFilter = 'ALL';
+      render();
+    }
+
+    function setGroupFilter(g) {
+      activeGroupFilter = g;
+      renderGroupMatches(getTournament());
+      renderGroupFilterPills(getTournament());
+    }
+
+    function render() {
+      const t = getTournament();
+      syncKnockoutProgression(t);
+      saveState();
+
+      // Update Mode Badge & Admin Controls
+      const modeBadge = document.getElementById('mode-badge');
+      const loginBtn = document.getElementById('admin-login-btn');
+      const logoutBtn = document.getElementById('admin-logout-btn');
+      const toolbar = document.getElementById('admin-toolbar');
+      if (isAdmin) {
+        modeBadge.textContent = 'Admin Mode';
+        modeBadge.className = 'inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300';
+        loginBtn.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
+        toolbar.classList.remove('hidden');
+        document.getElementById('matches-subtitle').textContent = 'Admin Mode: Enter scores inline, toggle LIVE badges, assign Courts, or open Live Board.';
+      } else {
+        modeBadge.textContent = 'Viewer Mode';
+        modeBadge.className = 'inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200';
+        loginBtn.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
+        toolbar.classList.add('hidden');
+        document.getElementById('matches-subtitle').textContent = 'Read-Only Viewer Mode: Follow live match scores and schedules.';
+      }
+
+      // Tabs styling
+      const tabD = document.getElementById('tab-doubles');
+      const tabS = document.getElementById('tab-singles');
+      if (currentTab === 'doubles') {
+        tabD.className = 'flex items-center gap-2 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-sm transition-all sm:text-sm';
+        tabS.className = 'flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white transition-all sm:text-sm';
+      } else {
+        tabS.className = 'flex items-center gap-2 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-sm transition-all sm:text-sm';
+        tabD.className = 'flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white transition-all sm:text-sm';
+      }
+
+      // Champion banner
+      const champBanner = document.getElementById('champion-banner');
+      if (t.knockout.final.winner) {
+        champBanner.classList.remove('hidden');
+        document.getElementById('champion-name').textContent = getName(t, t.knockout.final.winner);
+        const roundsStr = t.knockout.final.rounds.filter(r => r.completed).map(r => `${r.s1}-${r.s2}`).join(', ');
+        document.getElementById('champion-subtitle').textContent = `Final Score: ${roundsStr} • ${currentTab === 'doubles' ? 'Doubles Champion' : 'Singles Champion'}`;
+      } else {
+        champBanner.classList.add('hidden');
+      }
+
+      renderLiveStrip(t);
+      renderKPIs(t);
+      renderStandings(t);
+      renderGroupFilterPills(t);
+      renderGroupMatches(t);
+      renderKnockout(t);
+    }
+
+    function renderLiveStrip(t) {
+      const liveMatches = [
+        ...t.matches.filter(m => m.live),
+        ...(t.knockout.sf1.live ? [t.knockout.sf1] : []),
+        ...(t.knockout.sf2.live ? [t.knockout.sf2] : []),
+        ...(t.knockout.final.live ? [t.knockout.final] : [])
+      ];
+      const strip = document.getElementById('live-now-strip');
+      if (!liveMatches.length) {
+        strip.classList.add('hidden');
+        return;
+      }
+      strip.classList.remove('hidden');
+      strip.innerHTML = `
+        <div class="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-700">
+          <span class="live-dot h-2.5 w-2.5 rounded-full bg-rose-600"></span>
+          <span>Live On Court Now (${liveMatches.length})</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          ${liveMatches.map(m => `
+            <button onclick="openMatchModal('${m.id}')" class="flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3 py-2 text-left text-xs font-bold text-slate-900 shadow-sm transition hover:border-rose-400">
+              <span class="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-black text-white">${m.court ? escapeHtml(m.court) : 'LIVE'}</span>
+              <span>${escapeHtml(getName(t, m.p1))} vs ${escapeHtml(getName(t, m.p2))}</span>
+              ${m.stage !== 'final' ? `<span class="text-rose-600 font-black">${m.s1}-${m.s2}</span>` : ''}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderKPIs(t) {
+      const totalParticipants = Object.values(t.groups).reduce((acc, g) => acc + g.length, 0);
+      const groupCompleted = t.matches.filter(m => m.completed).length;
+      const groupTotal = t.matches.length;
+      const koCompleted = (t.knockout.sf1.completed ? 1 : 0) + (t.knockout.sf2.completed ? 1 : 0) + (t.knockout.final.completed ? 1 : 0);
+      const totalMatches = groupTotal + 3;
+      const completedMatches = groupCompleted + koCompleted;
+      const pct = Math.round((completedMatches / totalMatches) * 100);
+
+      let allRows = [];
+      Object.keys(t.groups).forEach(g => { allRows = allRows.concat(computeGroupStandings(t, g)); });
+      allRows.sort((a, b) => (b.pts - a.pts) || (b.pd - a.pd) || (b.pf - a.pf));
+      const leader = t.knockout.final.winner
+        ? getName(t, t.knockout.final.winner)
+        : (allRows[0] && allRows[0].p > 0 ? allRows[0].name : 'TBD');
+
+      let statusText = 'Group Stage';
+      let statusColor = 'text-emerald-600';
+      if (t.knockout.final.completed) { statusText = 'Completed'; statusColor = 'text-amber-600'; }
+      else if (t.knockout.sf1.completed && t.knockout.sf2.completed) { statusText = 'Final'; statusColor = 'text-amber-600'; }
+      else if (groupCompleted === groupTotal) { statusText = 'Semifinals'; statusColor = 'text-sky-600'; }
+
+      document.getElementById('kpi-grid').innerHTML = `
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total ${t.mode === 'doubles' ? 'Teams' : 'Players'}</p>
+          <p class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">${totalParticipants}</p>
+          <p class="mt-1 text-[11px] text-slate-500">${Object.keys(t.groups).length} Groups of 3</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Matches Completed</p>
+          <p class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">${completedMatches}<span class="text-base font-semibold text-slate-400"> / ${totalMatches}</span></p>
+          <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+            <div class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${t.knockout.final.winner ? 'Champion' : 'Current Leader'}</p>
+          <p class="mt-2 truncate text-xl font-black text-slate-900 sm:text-2xl">${escapeHtml(leader)}</p>
+          <p class="mt-1 text-[11px] text-slate-500">${t.knockout.final.winner ? 'Best of 3 Winner' : (allRows[0] && allRows[0].p > 0 ? `${allRows[0].pts} pts • PD ${allRows[0].pd >= 0 ? '+' : ''}${allRows[0].pd}` : 'Awaiting results')}</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tournament Status</p>
+          <p class="mt-2 text-2xl font-black ${statusColor} sm:text-3xl">${statusText}</p>
+          <p class="mt-1 text-[11px] text-slate-500">${groupCompleted}/${groupTotal} Group Matches Done</p>
+        </div>
+      `;
+    }
+
+    function renderStandings(t) {
+      document.getElementById('qualify-legend').textContent = t.mode === 'doubles'
+        ? 'Q = Top 2 qualify for Semifinals (A1 vs B2, B1 vs A2)'
+        : 'Q = Top 1 qualifies for Semifinals (A1 vs C1, B1 vs D1)';
+
+      const groupPts = t.mode === 'singles' ? 11 : 15;
+      const standingsSub = document.getElementById('standings-subtitle');
+      if (standingsSub) {
+        standingsSub.textContent = `Single round-robin (1 match vs each opponent) • ${groupPts} pts per match • 2 pts per win`;
+      }
+      const koRuleText = document.getElementById('knockout-rule-text');
+      if (koRuleText) {
+        koRuleText.textContent = `Semifinals: ${groupPts} pts single game • Final: Best of 3 rounds (15 - 15 - 11 pts)`;
+      }
+
+      document.getElementById('standings-container').innerHTML = Object.keys(t.groups).map(gKey => {
+        const rows = computeGroupStandings(t, gKey);
+        const rowsHtml = rows.map((r, idx) => {
+          const isQual = idx < t.qualifyCount;
+          return `
+            <tr class="${isQual ? 'bg-emerald-50' : 'hover:bg-slate-50'} border-t border-slate-200 transition">
+              <td class="py-2.5 pl-4 pr-2 text-xs font-bold text-slate-600">${idx + 1}</td>
+              <td class="py-2.5 px-2 text-xs font-bold text-slate-900">
+                <div class="flex items-center gap-2">
+                  <span class="truncate">${escapeHtml(r.name)}</span>
+                  ${isQual ? '<span class="rounded border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-700">Q</span>' : ''}
+                </div>
+              </td>
+              <td class="py-2.5 px-2 text-center text-xs text-slate-700">${r.p}</td>
+              <td class="py-2.5 px-2 text-center text-xs font-bold text-emerald-600">${r.w}</td>
+              <td class="py-2.5 px-2 text-center text-xs font-semibold text-rose-600">${r.l}</td>
+              <td class="py-2.5 px-2 text-center text-xs text-slate-600">${r.pf}</td>
+              <td class="py-2.5 px-2 text-center text-xs text-slate-500">${r.pa}</td>
+              <td class="py-2.5 px-2 text-center text-xs font-bold ${r.pd > 0 ? 'text-emerald-600' : r.pd < 0 ? 'text-rose-600' : 'text-slate-500'}">${r.pd > 0 ? '+' : ''}${r.pd}</td>
+              <td class="py-2.5 pl-2 pr-4 text-center text-xs font-black text-slate-900">${r.pts}</td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Group ${gKey}</h3>
+              <span class="text-[11px] font-semibold text-slate-500">Top ${t.qualifyCount} Advance</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left">
+                <thead>
+                  <tr class="bg-slate-50/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-2 pl-4 pr-2">#</th>
+                    <th class="py-2 px-2">${t.mode === 'doubles' ? 'Team' : 'Player'}</th>
+                    <th class="py-2 px-2 text-center">P</th>
+                    <th class="py-2 px-2 text-center">W</th>
+                    <th class="py-2 px-2 text-center">L</th>
+                    <th class="py-2 px-2 text-center">PF</th>
+                    <th class="py-2 px-2 text-center">PA</th>
+                    <th class="py-2 px-2 text-center">PD</th>
+                    <th class="py-2 pl-2 pr-4 text-center">Pts</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderGroupFilterPills(t) {
+      const keys = ['ALL', ...Object.keys(t.groups)];
+      document.getElementById('group-filter-pills').innerHTML = keys.map(k => {
+        const active = activeGroupFilter === k;
+        return `<button onclick="setGroupFilter('${k}')" class="rounded-full px-3 py-1 text-xs font-bold transition ${active ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-100'}">${k === 'ALL' ? 'All Groups' : 'Group ' + k}</button>`;
+      }).join('');
+    }
+
+    function renderGroupMatches(t) {
+      const filtered = activeGroupFilter === 'ALL' ? t.matches : t.matches.filter(m => m.group === activeGroupFilter);
+
+      const renderMatchCard = (m) => {
+        const p1Name = getName(t, m.p1);
+        const p2Name = getName(t, m.p2);
+        const p1Win = m.completed && m.s1 > m.s2;
+        const p2Win = m.completed && m.s2 > m.s1;
+
+        return `
+          <div class="rounded-2xl border ${m.live ? 'border-rose-400 ring-2 ring-rose-100' : (m.completed ? 'border-emerald-300' : 'border-slate-200')} bg-white p-4 shadow-sm transition">
+            <!-- Top Row: Label + Live/Court Badges -->
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${m.label}</span>
+                ${m.court ? `<span class="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">${escapeHtml(m.court)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${m.live ? `<span class="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white"><span class="live-dot h-1.5 w-1.5 rounded-full bg-white"></span>LIVE</span>` : ''}
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${m.completed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                  ${m.completed ? 'FINAL' : `${m.target} PTS`}
+                </span>
+              </div>
+            </div>
+
+            <!-- Team/Player 1 -->
+            <div class="mb-2 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 border border-slate-100">
+              <span class="truncate text-xs font-bold ${p1Win ? 'text-emerald-700' : 'text-slate-900'}">${escapeHtml(p1Name)} ${p1Win ? '• W' : ''}</span>
+              ${isAdmin ? `
+                <div class="flex items-center gap-1">
+                  <button onclick="quickScore('${m.id}', 1, -1)" class="h-7 w-7 rounded-lg bg-slate-200 text-xs font-bold text-slate-800 hover:bg-slate-300">-</button>
+                  <input type="number" min="0" value="${m.s1}" onchange="setInlineScore('${m.id}', 1, this.value)" class="h-7 w-11 rounded-lg border border-slate-300 bg-white text-center text-xs font-black text-slate-900 focus:border-emerald-500 focus:outline-none" />
+                  <button onclick="quickScore('${m.id}', 1, 1)" class="h-7 w-7 rounded-lg bg-emerald-500 text-xs font-bold text-slate-950 hover:bg-emerald-400">+</button>
+                </div>
+              ` : `<span class="text-sm font-black ${p1Win ? 'text-emerald-700' : 'text-slate-900'}">${m.s1}</span>`}
+            </div>
+
+            <!-- Team/Player 2 -->
+            <div class="mb-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 border border-slate-100">
+              <span class="truncate text-xs font-bold ${p2Win ? 'text-emerald-700' : 'text-slate-900'}">${escapeHtml(p2Name)} ${p2Win ? '• W' : ''}</span>
+              ${isAdmin ? `
+                <div class="flex items-center gap-1">
+                  <button onclick="quickScore('${m.id}', 2, -1)" class="h-7 w-7 rounded-lg bg-slate-200 text-xs font-bold text-slate-800 hover:bg-slate-300">-</button>
+                  <input type="number" min="0" value="${m.s2}" onchange="setInlineScore('${m.id}', 2, this.value)" class="h-7 w-11 rounded-lg border border-slate-300 bg-white text-center text-xs font-black text-slate-900 focus:border-emerald-500 focus:outline-none" />
+                  <button onclick="quickScore('${m.id}', 2, 1)" class="h-7 w-7 rounded-lg bg-emerald-500 text-xs font-bold text-slate-950 hover:bg-emerald-400">+</button>
+                </div>
+              ` : `<span class="text-sm font-black ${p2Win ? 'text-emerald-700' : 'text-slate-900'}">${m.s2}</span>`}
+            </div>
+
+            ${isAdmin ? `
+              <!-- Admin Controls on Card -->
+              <div class="mb-2 flex items-center gap-2">
+                <select onchange="setMatchCourt('${m.id}', this.value)" class="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700">
+                  <option value="" ${!m.court ? 'selected' : ''}>No Court</option>
+                  <option value="Court 1" ${m.court === 'Court 1' ? 'selected' : ''}>Court 1</option>
+                  <option value="Court 2" ${m.court === 'Court 2' ? 'selected' : ''}>Court 2</option>
+                  <option value="Court 3" ${m.court === 'Court 3' ? 'selected' : ''}>Court 3</option>
+                  <option value="Center Court" ${m.court === 'Center Court' ? 'selected' : ''}>Center Court</option>
+                </select>
+                <button onclick="toggleMatchLive('${m.id}')" class="rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${m.live ? 'border-rose-500 bg-rose-600 text-white' : 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                  ${m.live ? 'End Live' : 'Set LIVE'}
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <button onclick="toggleMatchComplete('${m.id}')" class="flex-1 rounded-xl border ${m.completed ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'} py-1.5 text-[11px] font-bold transition">
+                  ${m.completed ? 'Reopen Match' : 'Mark Final'}
+                </button>
+                <button onclick="openMatchModal('${m.id}')" class="rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-slate-800">
+                  Live Board
+                </button>
+              </div>
+            ` : `
+              <button onclick="openMatchModal('${m.id}')" class="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100">
+                View Scorecard
+              </button>
+            `}
+          </div>
+        `;
+      };
+
+      document.getElementById('group-matches-container').innerHTML = filtered.map(renderMatchCard).join('');
+    }
+
+    // Knockout Stage Bracket Renderer (Semifinals -> Visual Connectors -> Grand Final)
+    function renderKnockout(t) {
+      const sf1 = t.knockout.sf1;
+      const sf2 = t.knockout.sf2;
+      const fin = t.knockout.final;
+
+      const renderSemiCard = (m, slotLabel) => {
+        const p1Name = getName(t, m.p1);
+        const p2Name = getName(t, m.p2);
+        const p1Win = m.completed && m.s1 > m.s2;
+        const p2Win = m.completed && m.s2 > m.s1;
+        const ready = Boolean(m.p1 && m.p2);
+
+        return `
+          <div class="rounded-2xl border ${m.live ? 'border-rose-400 ring-2 ring-rose-100' : (m.completed ? 'border-emerald-300' : 'border-slate-200')} bg-white p-4 shadow-sm transition">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="rounded bg-sky-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-sky-800">${slotLabel}</span>
+                ${m.court ? `<span class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">${escapeHtml(m.court)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${m.live ? `<span class="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white"><span class="live-dot h-1.5 w-1.5 rounded-full bg-white"></span>LIVE</span>` : ''}
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${m.completed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                  ${m.completed ? 'FINAL' : `${m.target} PTS`}
+                </span>
+              </div>
+            </div>
+
+            <!-- Side A -->
+            <div class="mb-2 flex items-center justify-between gap-2 rounded-xl border ${p1Win ? 'border-emerald-300 bg-emerald-50' : 'border-slate-100 bg-slate-50'} px-3 py-2">
+              <span class="truncate text-xs font-bold ${p1Win ? 'text-emerald-800' : (m.p1 ? 'text-slate-900' : 'text-slate-400')}">${escapeHtml(p1Name)} ${p1Win ? '• W' : ''}</span>
+              ${isAdmin && ready ? `
+                <div class="flex items-center gap-1">
+                  <button onclick="quickScore('${m.id}', 1, -1)" class="h-7 w-7 rounded-lg bg-slate-200 text-xs font-bold text-slate-800 hover:bg-slate-300">-</button>
+                  <span class="w-6 text-center text-xs font-black text-slate-900">${m.s1}</span>
+                  <button onclick="quickScore('${m.id}', 1, 1)" class="h-7 w-7 rounded-lg bg-emerald-500 text-xs font-bold text-slate-950 hover:bg-emerald-400">+</button>
+                </div>
+              ` : `<span class="text-sm font-black ${p1Win ? 'text-emerald-700' : 'text-slate-900'}">${m.s1}</span>`}
+            </div>
+
+            <!-- Side B -->
+            <div class="mb-3 flex items-center justify-between gap-2 rounded-xl border ${p2Win ? 'border-emerald-300 bg-emerald-50' : 'border-slate-100 bg-slate-50'} px-3 py-2">
+              <span class="truncate text-xs font-bold ${p2Win ? 'text-emerald-800' : (m.p2 ? 'text-slate-900' : 'text-slate-400')}">${escapeHtml(p2Name)} ${p2Win ? '• W' : ''}</span>
+              ${isAdmin && ready ? `
+                <div class="flex items-center gap-1">
+                  <button onclick="quickScore('${m.id}', 2, -1)" class="h-7 w-7 rounded-lg bg-slate-200 text-xs font-bold text-slate-800 hover:bg-slate-300">-</button>
+                  <span class="w-6 text-center text-xs font-black text-slate-900">${m.s2}</span>
+                  <button onclick="quickScore('${m.id}', 2, 1)" class="h-7 w-7 rounded-lg bg-emerald-500 text-xs font-bold text-slate-950 hover:bg-emerald-400">+</button>
+                </div>
+              ` : `<span class="text-sm font-black ${p2Win ? 'text-emerald-700' : 'text-slate-900'}">${m.s2}</span>`}
+            </div>
+
+            ${isAdmin && ready ? `
+              <div class="flex items-center justify-between gap-2">
+                <button onclick="toggleMatchLive('${m.id}')" class="rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${m.live ? 'border-rose-500 bg-rose-600 text-white' : 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                  ${m.live ? 'End Live' : 'Set LIVE'}
+                </button>
+                <button onclick="toggleMatchComplete('${m.id}')" class="flex-1 rounded-xl border py-1.5 text-[11px] font-bold transition ${m.completed ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+                  ${m.completed ? 'Reopen' : 'Mark Final'}
+                </button>
+                <button onclick="openMatchModal('${m.id}')" class="rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800">
+                  Board
+                </button>
+              </div>
+            ` : `
+              <button onclick="openMatchModal('${m.id}')" class="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100">
+                ${ready ? 'View Scorecard' : 'Awaiting Group Winners'}
+              </button>
+            `}
+          </div>
+        `;
+      };
+
+      const p1Name = getName(t, fin.p1);
+      const p2Name = getName(t, fin.p2);
+      const finReady = Boolean(fin.p1 && fin.p2);
+      const r1w = fin.rounds.filter(r => r.completed && r.s1 > r.s2).length;
+      const r2w = fin.rounds.filter(r => r.completed && r.s2 > r.s1).length;
+
+      document.getElementById('knockout-container').innerHTML = `
+        <div class="grid grid-cols-1 items-center gap-4 lg:grid-cols-[1fr_auto_1.25fr]">
+          <!-- Semifinals Column -->
+          <div class="flex flex-col gap-4">
+            ${renderSemiCard(sf1, sf1.label)}
+            ${renderSemiCard(sf2, sf2.label)}
+          </div>
+
+          <!-- Visual Bracket Connectors (Desktop) -->
+          <div class="hidden h-64 w-10 flex-col items-center justify-center lg:flex">
+            <div class="h-1/2 w-full rounded-r-2xl border-y-2 border-r-2 border-slate-300"></div>
+          </div>
+
+          <!-- Grand Final Card (Best of 3: 15-15-11) -->
+          <div class="rounded-3xl border-2 ${fin.live ? 'border-rose-400 ring-4 ring-rose-100' : (fin.completed ? 'border-amber-400 bg-gradient-to-b from-amber-50 to-white' : 'border-amber-300 bg-white')} p-5 shadow-md">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🏆</span>
+                <div>
+                  <h3 class="text-sm font-black uppercase tracking-wider text-amber-800">Grand Final</h3>
+                  <p class="text-[11px] font-semibold text-slate-500">Best of 3 Sets • 15 - 15 - 11 pts</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${fin.live ? `<span class="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-black text-white"><span class="live-dot h-1.5 w-1.5 rounded-full bg-white"></span>LIVE</span>` : ''}
+                ${fin.court ? `<span class="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">${escapeHtml(fin.court)}</span>` : ''}
+                <span class="rounded-full px-2.5 py-0.5 text-[10px] font-black ${fin.completed ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-600'}">
+                  ${fin.completed ? 'COMPLETED' : 'BEST OF 3'}
+                </span>
+              </div>
+            </div>
+
+            <!-- Finalists Header -->
+            <div class="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">SF1 Winner</p>
+                <p class="mt-0.5 truncate text-xs font-black sm:text-sm ${fin.winner === fin.p1 && fin.p1 ? 'text-amber-700' : (fin.p1 ? 'text-slate-900' : 'text-slate-400')}">${escapeHtml(p1Name)}</p>
+              </div>
+              <div class="rounded-xl bg-slate-900 px-3 py-1 text-xs font-black text-white">${r1w} - ${r2w}</div>
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">SF2 Winner</p>
+                <p class="mt-0.5 truncate text-xs font-black sm:text-sm ${fin.winner === fin.p2 && fin.p2 ? 'text-amber-700' : (fin.p2 ? 'text-slate-900' : 'text-slate-400')}">${escapeHtml(p2Name)}</p>
+              </div>
+            </div>
+
+            <!-- Round-by-Round Scores (15-15-11) -->
+            <div class="space-y-2">
+              ${fin.rounds.map((r, idx) => `
+                <div class="flex items-center justify-between gap-2 rounded-xl border ${r.completed ? 'border-amber-300 bg-amber-50/70' : 'border-slate-200 bg-slate-50/50'} px-3 py-2">
+                  <span class="text-[11px] font-extrabold text-slate-700">Set ${idx + 1} <span class="text-slate-400">(${r.target} pts)</span></span>
+                  <div class="flex items-center gap-2">
+                    ${isAdmin && finReady ? `
+                      <div class="flex items-center gap-1">
+                        <button onclick="updateFinalRoundScore(${idx}, 1, -1)" class="h-6 w-6 rounded bg-slate-200 text-xs font-black text-slate-800 hover:bg-slate-300">-</button>
+                        <span class="w-5 text-center text-xs font-black text-slate-900">${r.s1}</span>
+                        <button onclick="updateFinalRoundScore(${idx}, 1, 1)" class="h-6 w-6 rounded bg-emerald-500 text-xs font-black text-slate-950 hover:bg-emerald-400">+</button>
+                      </div>
+                      <span class="text-[10px] font-bold text-slate-400">vs</span>
+                      <div class="flex items-center gap-1">
+                        <button onclick="updateFinalRoundScore(${idx}, 2, -1)" class="h-6 w-6 rounded bg-slate-200 text-xs font-black text-slate-800 hover:bg-slate-300">-</button>
+                        <span class="w-5 text-center text-xs font-black text-slate-900">${r.s2}</span>
+                        <button onclick="updateFinalRoundScore(${idx}, 2, 1)" class="h-6 w-6 rounded bg-emerald-500 text-xs font-black text-slate-950 hover:bg-emerald-400">+</button>
+                      </div>
+                    ` : `
+                      <span class="text-xs font-black text-slate-900">${r.s1} - ${r.s2}</span>
+                      ${r.completed ? '<span class="rounded bg-amber-200 px-1.5 py-0.5 text-[9px] font-black text-amber-900">DONE</span>' : ''}
+                    `}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            ${fin.winner ? `
+              <div class="mt-4 rounded-2xl border border-amber-300 bg-amber-100 px-4 py-2.5 text-center text-xs font-black text-amber-900">
+                🏆 Champion: ${escapeHtml(getName(t, fin.winner))}
+              </div>
+            ` : ''}
+
+            <div class="mt-4 flex items-center gap-2">
+              ${isAdmin && finReady ? `
+                <button onclick="toggleMatchLive('final')" class="rounded-xl border px-3 py-2 text-xs font-bold transition ${fin.live ? 'border-rose-500 bg-rose-600 text-white' : 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                  ${fin.live ? 'End Live' : 'Set LIVE'}
+                </button>
+              ` : ''}
+              <button onclick="openMatchModal('final')" class="flex-1 rounded-xl bg-slate-900 py-2 text-xs font-bold text-white transition hover:bg-slate-800">
+                ${isAdmin ? 'Open Final Live Board' : 'View Final Scorecard'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Match helpers
+    function findMatch(t, id) {
+      if (id === 'sf1') return t.knockout.sf1;
+      if (id === 'sf2') return t.knockout.sf2;
+      if (id === 'final') return t.knockout.final;
+      return t.matches.find(m => m.id === id);
+    }
+
+    function toggleMatchLive(id) {
+      if (!isAdmin) return;
+      const m = findMatch(getTournament(), id);
+      if (!m) return;
+      m.live = !m.live;
+      render();
+      if (activeModalMatchId === id) renderMatchModalBody();
+    }
+
+    function setMatchCourt(id, court) {
+      if (!isAdmin) return;
+      const m = findMatch(getTournament(), id);
+      if (!m) return;
+      m.court = court;
+      render();
+      if (activeModalMatchId === id) renderMatchModalBody();
+    }
+
+    function quickScore(id, side, delta) {
+      if (!isAdmin) return;
+      const m = findMatch(getTournament(), id);
+      if (!m || m.stage === 'final') return;
+      if (side === 1) m.s1 = Math.max(0, Number(m.s1) + delta);
+      else m.s2 = Math.max(0, Number(m.s2) + delta);
+      if ((m.s1 >= m.target || m.s2 >= m.target) && m.s1 !== m.s2) {
+        m.completed = true;
+        m.live = false;
+      } else {
+        m.completed = false;
+      }
+      render();
+      if (activeModalMatchId === id) renderMatchModalBody();
+    }
+
+    function setInlineScore(id, side, val) {
+      if (!isAdmin) return;
+      const m = findMatch(getTournament(), id);
+      if (!m || m.stage === 'final') return;
+      const num = Math.max(0, parseInt(val, 10) || 0);
+      if (side === 1) m.s1 = num;
+      else m.s2 = num;
+      if ((m.s1 >= m.target || m.s2 >= m.target) && m.s1 !== m.s2) {
+        m.completed = true;
+        m.live = false;
+      }
+      render();
+    }
+
+    function toggleMatchComplete(id) {
+      if (!isAdmin) return;
+      const m = findMatch(getTournament(), id);
+      if (!m || m.stage === 'final') return;
+      if (!m.completed && m.s1 === m.s2) {
+        showToast('Scores are tied! Enter a winner score first.');
+        return;
+      }
+      m.completed = !m.completed;
+      if (m.completed) m.live = false;
+      render();
+      if (activeModalMatchId === id) renderMatchModalBody();
+    }
+
+    function updateFinalRoundScore(roundIdx, side, delta) {
+      if (!isAdmin) return;
+      const fin = getTournament().knockout.final;
+      const r = fin.rounds[roundIdx];
+      if (!r) return;
+      if (side === 1) r.s1 = Math.max(0, Number(r.s1) + delta);
+      else r.s2 = Math.max(0, Number(r.s2) + delta);
+      r.completed = (r.s1 >= r.target || r.s2 >= r.target) && r.s1 !== r.s2;
+      render();
+      if (activeModalMatchId === 'final') renderMatchModalBody();
+    }
+
+    function toggleFinalRoundComplete(roundIdx) {
+      if (!isAdmin) return;
+      const r = getTournament().knockout.final.rounds[roundIdx];
+      if (!r) return;
+      if (!r.completed && r.s1 === r.s2) {
+        showToast('Scores are tied! Cannot mark round final.');
+        return;
+      }
+      r.completed = !r.completed;
+      render();
+      if (activeModalMatchId === 'final') renderMatchModalBody();
+    }
+
+    // Live Match Scoreboard Modal
+    function openMatchModal(id) {
+      activeModalMatchId = id;
+      const modal = document.getElementById('match-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderMatchModalBody();
+    }
+
+    function closeMatchModal() {
+      activeModalMatchId = null;
+      const modal = document.getElementById('match-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderMatchModalBody() {
+      const t = getTournament();
+      const m = findMatch(t, activeModalMatchId);
+      if (!m) return;
+
+      document.getElementById('modal-match-badge').textContent = m.stage === 'final' ? 'GRAND FINAL • BEST OF 3' : (m.stage === 'semi' ? `SEMIFINAL • ${m.target} PTS` : `GROUP ${m.group} • ${m.target} PTS`);
+      const courtBadge = document.getElementById('modal-court-badge');
+      courtBadge.textContent = m.court || 'Court TBD';
+      document.getElementById('modal-match-title').textContent = m.label;
+
+      const body = document.getElementById('modal-match-body');
+      const p1Name = getName(t, m.p1);
+      const p2Name = getName(t, m.p2);
+
+      const adminMetaBar = isAdmin ? `
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+          <div class="flex items-center gap-2">
+            <label class="text-[11px] font-bold text-slate-600">Court:</label>
+            <select onchange="setMatchCourt('${m.id}', this.value)" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800">
+              <option value="" ${!m.court ? 'selected' : ''}>None</option>
+              <option value="Court 1" ${m.court === 'Court 1' ? 'selected' : ''}>Court 1</option>
+              <option value="Court 2" ${m.court === 'Court 2' ? 'selected' : ''}>Court 2</option>
+              <option value="Court 3" ${m.court === 'Court 3' ? 'selected' : ''}>Court 3</option>
+              <option value="Center Court" ${m.court === 'Center Court' ? 'selected' : ''}>Center Court</option>
+            </select>
+          </div>
+          <button onclick="toggleMatchLive('${m.id}')" class="rounded-lg px-3 py-1 text-xs font-bold ${m.live ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'}">
+            ${m.live ? 'LIVE ● (Click to Stop)' : 'Mark LIVE'}
+          </button>
+        </div>
+      ` : '';
+
+      if (m.stage === 'final') {
+        body.innerHTML = `
+          ${adminMetaBar}
+          <div class="mb-4 grid grid-cols-2 gap-3 text-center">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+              <p class="text-[11px] font-bold text-slate-500">Side A</p>
+              <p class="mt-1 text-sm font-black text-slate-900 sm:text-base">${escapeHtml(p1Name)}</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+              <p class="text-[11px] font-bold text-slate-500">Side B</p>
+              <p class="mt-1 text-sm font-black text-slate-900 sm:text-base">${escapeHtml(p2Name)}</p>
+            </div>
+          </div>
+          <div class="space-y-3">
+            ${m.rounds.map((r, idx) => `
+              <div class="rounded-2xl border ${r.completed ? 'border-amber-300 bg-amber-50/60' : 'border-slate-200 bg-white'} p-4">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-amber-800">Round ${idx + 1} ${idx === 2 ? '(Decider)' : ''} • To ${r.target} pts</span>
+                  ${isAdmin ? `<button onclick="toggleFinalRoundComplete(${idx})" class="rounded-lg px-2.5 py-1 text-[10px] font-bold ${r.completed ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-700'}">${r.completed ? 'FINAL ✓' : 'Mark Final'}</button>` : `<span class="text-[10px] font-bold text-slate-500">${r.completed ? 'FINAL' : 'OPEN'}</span>`}
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+                    ${isAdmin ? `<button onclick="updateFinalRoundScore(${idx}, 1, -1)" class="h-9 w-9 rounded-lg bg-slate-200 text-base font-black text-slate-800">-</button>` : '<span></span>'}
+                    <span class="text-2xl font-black text-slate-900">${r.s1}</span>
+                    ${isAdmin ? `<button onclick="updateFinalRoundScore(${idx}, 1, 1)" class="h-9 w-9 rounded-lg bg-emerald-500 text-base font-black text-slate-950">+</button>` : '<span></span>'}
+                  </div>
+                  <div class="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+                    ${isAdmin ? `<button onclick="updateFinalRoundScore(${idx}, 2, -1)" class="h-9 w-9 rounded-lg bg-slate-200 text-base font-black text-slate-800">-</button>` : '<span></span>'}
+                    <span class="text-2xl font-black text-slate-900">${r.s2}</span>
+                    ${isAdmin ? `<button onclick="updateFinalRoundScore(${idx}, 2, 1)" class="h-9 w-9 rounded-lg bg-emerald-500 text-base font-black text-slate-950">+</button>` : '<span></span>'}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          ${m.winner ? `<div class="mt-4 rounded-2xl border border-amber-300 bg-amber-100 p-3 text-center text-sm font-black text-amber-900">🏆 Champion: ${escapeHtml(getName(t, m.winner))}</div>` : ''}
+        `;
+      } else {
+        const p1Win = m.completed && m.s1 > m.s2;
+        const p2Win = m.completed && m.s2 > m.s1;
+        body.innerHTML = `
+          ${adminMetaBar}
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col items-center rounded-3xl border ${p1Win ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-slate-50'} p-5 text-center">
+              <p class="text-xs font-bold text-slate-500">${p1Win ? '🏆 WINNER' : 'SIDE A'}</p>
+              <h4 class="mt-1 max-w-full truncate text-sm font-black text-slate-900 sm:text-base">${escapeHtml(p1Name)}</h4>
+              <div class="my-4 text-6xl font-black tracking-tighter text-slate-900 sm:text-7xl">${m.s1}</div>
+              ${isAdmin ? `
+                <div class="flex w-full gap-2">
+                  <button onclick="quickScore('${m.id}', 1, -1)" class="flex-1 rounded-2xl bg-slate-200 py-3 text-xl font-black text-slate-800 hover:bg-slate-300">-</button>
+                  <button onclick="quickScore('${m.id}', 1, 1)" class="flex-[2] rounded-2xl bg-emerald-500 py-3 text-xl font-black text-slate-950 hover:bg-emerald-400">+1</button>
+                </div>
+              ` : ''}
+            </div>
+            <div class="flex flex-col items-center rounded-3xl border ${p2Win ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-slate-50'} p-5 text-center">
+              <p class="text-xs font-bold text-slate-500">${p2Win ? '🏆 WINNER' : 'SIDE B'}</p>
+              <h4 class="mt-1 max-w-full truncate text-sm font-black text-slate-900 sm:text-base">${escapeHtml(p2Name)}</h4>
+              <div class="my-4 text-6xl font-black tracking-tighter text-slate-900 sm:text-7xl">${m.s2}</div>
+              ${isAdmin ? `
+                <div class="flex w-full gap-2">
+                  <button onclick="quickScore('${m.id}', 2, -1)" class="flex-1 rounded-2xl bg-slate-200 py-3 text-xl font-black text-slate-800 hover:bg-slate-300">-</button>
+                  <button onclick="quickScore('${m.id}', 2, 1)" class="flex-[2] rounded-2xl bg-emerald-500 py-3 text-xl font-black text-slate-950 hover:bg-emerald-400">+1</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+          ${isAdmin ? `
+            <div class="mt-5 flex items-center justify-between gap-3">
+              <p class="text-xs text-slate-500">Auto-completes at ${m.target} points (no tie).</p>
+              <button onclick="toggleMatchComplete('${m.id}')" class="rounded-xl ${m.completed ? 'bg-slate-200 text-slate-800' : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'} px-4 py-2 text-xs font-bold transition">
+                ${m.completed ? 'Reopen Match' : 'Mark Final'}
+              </button>
+            </div>
+          ` : ''}
+        `;
+      }
+    }
+
+    // Manage Names & Group Assignments Modal (Admin)
+    function openSetupModal() {
+      if (!isAdmin) return;
+      const t = getTournament();
+      const groupKeys = Object.keys(t.groups);
+      document.getElementById('setup-modal-subtitle').textContent = `Editing ${currentTab === 'doubles' ? 'Doubles (6 Teams)' : 'Singles (12 Players)'} names & groups.`;
+      document.getElementById('setup-modal-body').innerHTML = groupKeys.map(gKey => `
+        <div class="mb-5 last:mb-0">
+          <h4 class="mb-2 text-xs font-extrabold uppercase tracking-wider text-emerald-700">Group ${gKey}</h4>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            ${t.groups[gKey].map(p => `
+              <div class="flex flex-col gap-1 rounded-xl border border-slate-200 bg-slate-50 p-2">
+                <input type="text" data-pid="${p.id}" data-orig-group="${gKey}" value="${escapeHtml(p.name)}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none" />
+                <select data-move-pid="${p.id}" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-600">
+                  ${groupKeys.map(gk => `<option value="${gk}" ${gk === gKey ? 'selected' : ''}>Group ${gk}</option>`).join('')}
+                </select>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      const modal = document.getElementById('setup-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSetupModal() {
+      const modal = document.getElementById('setup-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveSetupNames() {
+      const t = getTournament();
+      const map = getAllParticipants(t);
+      let moved = false;
+
+      document.querySelectorAll('#setup-modal-body input[data-pid]').forEach(inp => {
+        const pid = inp.getAttribute('data-pid');
+        const newName = inp.value.trim();
+        if (map[pid] && newName) {
+          map[pid].name = newName;
+        }
+      });
+
+      document.querySelectorAll('#setup-modal-body select[data-move-pid]').forEach(sel => {
+        const pid = sel.getAttribute('data-move-pid');
+        const newG = sel.value;
+        let oldG = null;
+        Object.keys(t.groups).forEach(gk => {
+          if (t.groups[gk].some(x => x.id === pid)) oldG = gk;
+        });
+        if (oldG && oldG !== newG) {
+          moved = true;
+          const idx = t.groups[oldG].findIndex(x => x.id === pid);
+          const [item] = t.groups[oldG].splice(idx, 1);
+          t.groups[newG].push(item);
+        }
+      });
+
+      if (moved) {
+        const prefix = t.mode === 'doubles' ? 'd-g' : 's-g';
+        const targetPts = t.mode === 'singles' ? 11 : 15;
+        t.matches = [];
+        Object.keys(t.groups).forEach(gk => {
+          const ids = t.groups[gk].map(x => x.id);
+          if (ids.length === 3) {
+            t.matches.push(...buildGroupMatches(prefix, gk, ids, targetPts));
+          }
+        });
+      }
+
+      saveState();
+      closeSetupModal();
+      render();
+      if (activeModalMatchId) {
+        renderMatchModalBody();
+      }
+      showToast(moved ? 'Team names updated & group matches regenerated!' : 'Team names updated!');
+    }
+
+    // Reset Modal
+    function openResetModal() {
+      if (!isAdmin) return;
+      document.getElementById('reset-modal-text').textContent = `Choose how to reset the ${currentTab === 'doubles' ? 'Doubles' : 'Singles'} tournament.`;
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function executeReset(fullReset) {
+      if (fullReset) {
+        const fresh = createDefaultState();
+        state[currentTab] = fresh[currentTab];
+        showToast('Tournament fully reset to defaults.');
+      } else {
+        const t = getTournament();
+        t.matches.forEach(m => { m.s1 = 0; m.s2 = 0; m.completed = false; m.live = false; });
+        t.knockout.sf1.s1 = 0; t.knockout.sf1.s2 = 0; t.knockout.sf1.completed = false; t.knockout.sf1.live = false;
+        t.knockout.sf2.s1 = 0; t.knockout.sf2.s2 = 0; t.knockout.sf2.completed = false; t.knockout.sf2.live = false;
+        t.knockout.final.live = false;
+        t.knockout.final.rounds.forEach(r => { r.s1 = 0; r.s2 = 0; r.completed = false; });
+        t.knockout.final.completed = false;
+        t.knockout.final.winner = null;
+        showToast('Scores cleared! Team/Player names kept.');
+      }
+      closeResetModal();
+      render();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Boot
+    render();
+  </script>
+</body>
+</html>
